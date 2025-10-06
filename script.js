@@ -1,5 +1,7 @@
+// ===== script.js (토리의 비밀 일기 - GitHub Pages용 SPA) =====
 const $ = (sel) => document.querySelector(sel);
 
+/* 배포 경로 자동 감지 (ex. /secret) */
 function detectBasePath() {
   try {
     const scripts = document.getElementsByTagName('script');
@@ -8,22 +10,29 @@ function detectBasePath() {
     const p = url.pathname;
     const base = p.replace(/\/script\.js$/i, '');
     return base === '' ? '' : base;
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
 }
 const BASE = detectBasePath();
 
+/* /secret 같은 BASE 제거 */
 function stripBase(pathname) {
   if (!BASE) return pathname;
   return pathname.startsWith(BASE) ? pathname.slice(BASE.length) : pathname;
 }
 
+/* 입력 정규화 */
 function slugify(s) {
   return s.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\uAC00-\uD7A3\w\-]/g, '');
 }
 
-function b64d(s) { return decodeURIComponent(escape(atob(s))); }
+/* base64 decode */
+function b64d(s) {
+  return decodeURIComponent(escape(atob(s)));
+}
 
-// 🐾 전체 스토리
+/* ===== 스토리 & 단계들 ===== */
 const LEVELS = [
   // 🎴 Cover
   {
@@ -34,6 +43,7 @@ const LEVELS = [
     `,
   },
 
+  // 1
   {
     slug: "start",
     riddle: `
@@ -44,6 +54,7 @@ const LEVELS = [
     next: "p2",
   },
 
+  // 2  (정답: peace)
   {
     slug: "p2",
     riddle: `
@@ -55,6 +66,7 @@ const LEVELS = [
     next: "p3",
   },
 
+  // 3  (힌트: syndrome / 정답: alice)
   {
     slug: "p3",
     riddle: `
@@ -69,6 +81,7 @@ const LEVELS = [
     next: "p4",
   },
 
+  // 4  (정답: qja)
   {
     slug: "p4",
     riddle: `
@@ -80,6 +93,7 @@ const LEVELS = [
     next: "p5",
   },
 
+  // 5  (힌트: store / 정답: rmsrlsp)
   {
     slug: "p5",
     riddle: `
@@ -93,6 +107,7 @@ const LEVELS = [
     next: "p6",
   },
 
+  // 6  (힌트: WT2I/10154 / 정답: thinking)
   {
     slug: "p6",
     riddle: `
@@ -106,6 +121,7 @@ const LEVELS = [
     next: "p7",
   },
 
+  // 7  (정답: didhd)
   {
     slug: "p7",
     riddle: `
@@ -117,6 +133,7 @@ const LEVELS = [
     next: "p8",
   },
 
+  // 8  (정답: daily)
   {
     slug: "p8",
     riddle: `
@@ -128,6 +145,7 @@ const LEVELS = [
     next: "p9",
   },
 
+  // 9  (힌트: you / 정답: ehrrl)
   {
     slug: "p9",
     riddle: `
@@ -139,6 +157,7 @@ const LEVELS = [
     next: "p10",
   },
 
+  // 10 (힌트: 19200125 / 정답: stay)
   {
     slug: "p10",
     riddle: `
@@ -149,6 +168,7 @@ const LEVELS = [
     next: "end",
   },
 
+  // END
   {
     slug: "end",
     riddle: `
@@ -160,22 +180,26 @@ const LEVELS = [
 
 const LEVEL_MAP = Object.fromEntries(LEVELS.map(l => [l.slug, l]));
 
+/* 경로 만들기 */
 function pathFor(slug) {
   const clean = slug ? (slug.startsWith('/') ? slug : '/' + slug) : '/';
   return (BASE || '') + clean;
 }
 
+/* 라우팅 */
 function goTo(slug) {
   history.pushState({}, '', pathFor(slug));
   render();
 }
 
+/* 현재 경로 → slug */
 function findLevelByPath(pathname) {
   const rawPath = stripBase(decodeURIComponent(pathname));
-  const slug = rawPath.replace(/^\/+/, '') || 'home'; // 기본 커버
+  const slug = rawPath.replace(/^\/+/, '') || 'home'; // ✅ 기본 커버
   return LEVEL_MAP[slug] || LEVEL_MAP['home'];
 }
 
+/* 뷰 템플릿 */
 function viewFor(level) {
   const formHtml = level.next
     ? `
@@ -186,12 +210,14 @@ function viewFor(level) {
     : `<p><a href="${pathFor('/home')}" onclick="event.preventDefault(); goTo('home');">처음으로</a></p>`;
 
   return `
-  <section class="card">
-    ${level.riddle}
-    ${formHtml}
-  </section>`;
+    <section class="card">
+      ${level.riddle}
+      ${formHtml}
+    </section>
+  `;
 }
 
+/* 렌더 */
 function render() {
   const level = findLevelByPath(location.pathname);
   $("#app").innerHTML = viewFor(level);
@@ -207,17 +233,17 @@ function render() {
         goTo(level.next);
       } else {
         form.classList.remove('shake');
-        void form.offsetWidth;
+        void form.offsetWidth; // reflow
         form.classList.add('shake');
       }
     });
   }
 }
 
-// ✅ 루트로 들어오면 자동 커버 이동
+/* ✅ 첫 진입: 루트(/secret/)면 자동으로 home으로 이동 */
 window.addEventListener("DOMContentLoaded", () => {
   const raw = stripBase(location.pathname).replace(/^\/+/, '');
-  if (!raw || raw === '') goTo('home');
+  if (!raw) goTo('home');
   render();
 });
 
