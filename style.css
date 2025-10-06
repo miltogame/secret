@@ -137,7 +137,7 @@ button:hover {
   overflow: hidden;
 }
 #app::after {
-  content: '🐾';
+  content: '🐈';
   position: absolute;
   font-size: 48px;
   right: -6px;
