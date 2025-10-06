@@ -1,12 +1,12 @@
 const LEVELS = [
   // 🎴 Cover
   {
-    slug: "home",
-    riddle: `
-      <div class="logo">토리의 비밀 일기</div>
-      <button class="start-btn" onclick="goTo('start')">시작하기</button>
-    `,
-  },
+  slug: "home",
+  riddle: `
+    <div class="logo">토리의 비밀 일기</div>
+    <button class="start-btn" onclick="goTo('start')">시작하기</button>
+  `,
+},
 
   // 1
   {
