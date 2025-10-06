@@ -1,26 +1,49 @@
+const $ = (sel) => document.querySelector(sel);
+
+function detectBasePath() {
+  try {
+    const scripts = document.getElementsByTagName('script');
+    const thisScript = scripts[scripts.length - 1];
+    const url = new URL(thisScript.src);
+    const p = url.pathname;
+    const base = p.replace(/\/script\.js$/i, '');
+    return base === '' ? '' : base;
+  } catch { return ''; }
+}
+const BASE = detectBasePath();
+
+function stripBase(pathname) {
+  if (!BASE) return pathname;
+  return pathname.startsWith(BASE) ? pathname.slice(BASE.length) : pathname;
+}
+
+function slugify(s) {
+  return s.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\uAC00-\uD7A3\w\-]/g, '');
+}
+
+function b64d(s) { return decodeURIComponent(escape(atob(s))); }
+
+// 🐾 전체 스토리
 const LEVELS = [
   // 🎴 Cover
   {
-  slug: "home",
-  riddle: `
-    <div class="logo">토리의 비밀 일기</div>
-    <button class="start-btn" onclick="goTo('start')">시작하기</button>
-  `,
-},
+    slug: "home",
+    riddle: `
+      <div class="logo">토리의 비밀 일기</div>
+      <button class="start-btn" onclick="goTo('start')">시작하기</button>
+    `,
+  },
 
-  // 1
   {
     slug: "start",
     riddle: `
       <p><strong>토리의 비밀 일기</strong></p>
-      <p></p>
       <p>아무도 읽지 말 것</p>
     `,
     answer_b64: "cmVhZA==", // read
     next: "p2",
   },
 
-  // 2  (정답: peace)
   {
     slug: "p2",
     riddle: `
@@ -32,7 +55,6 @@ const LEVELS = [
     next: "p3",
   },
 
-  // 3  (힌트: syndrome / 정답: alice)
   {
     slug: "p3",
     riddle: `
@@ -47,7 +69,6 @@ const LEVELS = [
     next: "p4",
   },
 
-  // 4  (정답: qja)
   {
     slug: "p4",
     riddle: `
@@ -59,7 +80,6 @@ const LEVELS = [
     next: "p5",
   },
 
-  // 5  (힌트: store / 정답: rmsrlsp)
   {
     slug: "p5",
     riddle: `
@@ -73,7 +93,6 @@ const LEVELS = [
     next: "p6",
   },
 
-  // 6  (힌트: WT2I/10154 / 정답: thinking)
   {
     slug: "p6",
     riddle: `
@@ -87,7 +106,6 @@ const LEVELS = [
     next: "p7",
   },
 
-  // 7  (정답: didhd)
   {
     slug: "p7",
     riddle: `
@@ -99,7 +117,6 @@ const LEVELS = [
     next: "p8",
   },
 
-  // 8  (정답: daily)
   {
     slug: "p8",
     riddle: `
@@ -111,7 +128,6 @@ const LEVELS = [
     next: "p9",
   },
 
-  // 9  (힌트: you / 정답: ehrrl)
   {
     slug: "p9",
     riddle: `
@@ -123,7 +139,6 @@ const LEVELS = [
     next: "p10",
   },
 
-  // 10 (힌트: 19200125 / 정답: stay)
   {
     slug: "p10",
     riddle: `
@@ -134,7 +149,6 @@ const LEVELS = [
     next: "end",
   },
 
-  // END
   {
     slug: "end",
     riddle: `
@@ -143,3 +157,68 @@ const LEVELS = [
     `,
   },
 ];
+
+const LEVEL_MAP = Object.fromEntries(LEVELS.map(l => [l.slug, l]));
+
+function pathFor(slug) {
+  const clean = slug ? (slug.startsWith('/') ? slug : '/' + slug) : '/';
+  return (BASE || '') + clean;
+}
+
+function goTo(slug) {
+  history.pushState({}, '', pathFor(slug));
+  render();
+}
+
+function findLevelByPath(pathname) {
+  const rawPath = stripBase(decodeURIComponent(pathname));
+  const slug = rawPath.replace(/^\/+/, '') || 'home'; // 기본 커버
+  return LEVEL_MAP[slug] || LEVEL_MAP['home'];
+}
+
+function viewFor(level) {
+  const formHtml = level.next
+    ? `
+      <form id="answer-form" autocomplete="off">
+        <input id="answer" type="text" placeholder="정답 입력..." required />
+        <button type="submit">확인</button>
+      </form>`
+    : `<p><a href="${pathFor('/home')}" onclick="event.preventDefault(); goTo('home');">처음으로</a></p>`;
+
+  return `
+  <section class="card">
+    ${level.riddle}
+    ${formHtml}
+  </section>`;
+}
+
+function render() {
+  const level = findLevelByPath(location.pathname);
+  $("#app").innerHTML = viewFor(level);
+
+  const form = document.getElementById("answer-form");
+  if (form && level.next) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("answer").value;
+      const normalizedInput = slugify(input);
+      const correct = slugify(b64d(level.answer_b64));
+      if (normalizedInput === correct) {
+        goTo(level.next);
+      } else {
+        form.classList.remove('shake');
+        void form.offsetWidth;
+        form.classList.add('shake');
+      }
+    });
+  }
+}
+
+// ✅ 루트로 들어오면 자동 커버 이동
+window.addEventListener("DOMContentLoaded", () => {
+  const raw = stripBase(location.pathname).replace(/^\/+/, '');
+  if (!raw || raw === '') goTo('home');
+  render();
+});
+
+window.addEventListener("popstate", render);
